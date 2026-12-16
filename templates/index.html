@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game XO</title>
+<style>
+  body { font-family: sans-serif; text-align: center; margin-top: 40px; }
+  #board { display: grid; grid-template-columns: repeat(3, 100px);
+           gap: 6px; justify-content: center; margin: 20px auto; }
+  .cell { width: 100px; height: 100px; font-size: 48px; font-weight: bold;
+          cursor: pointer; border: 2px solid #333; background: #fff; }
+  .cell:disabled { cursor: not-allowed; }
+  .win { background: #b7f0b1; }
+  .X { color: #d33; } .O { color: #27c; }
+  #reset { padding: 8px 20px; font-size: 16px; cursor: pointer; }
+</style>
+</head>
+<body>
+  <h1>Game XO</h1>
+  <h3 id="status"></h3>
+  <div id="board"></div>
+  <button id="reset">Chơi lại</button>
+
+<script>
+const boardEl = document.getElementById("board");
+const statusEl = document.getElementById("status");
+
+function render(g) {
+  boardEl.innerHTML = "";
+  g.board.forEach((v, i) => {
+    const b = document.createElement("button");
+    b.className = "cell " + v + (g.line.includes(i) ? " win" : "");
+    b.textContent = v;
+    b.disabled = !!v || !!g.winner;
+    b.onclick = () => post("/api/move", {index: i});
+    boardEl.appendChild(b);
+  });
+  if (g.winner === "Hòa") statusEl.textContent = "Hòa!";
+  else if (g.winner) statusEl.textContent = "Người chơi " + g.winner + " thắng!";
+  else statusEl.textContent = "Lượt của: " + g.turn;
+}
+
+async function post(url, data) {
+  const r = await fetch(url, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(data || {})
+  });
+  render(await r.json());
+}
+
+document.getElementById("reset").onclick = () => post("/api/reset");
+fetch("/api/state").then(r => r.json()).then(render);
+</script>
+</body>
+</html>
